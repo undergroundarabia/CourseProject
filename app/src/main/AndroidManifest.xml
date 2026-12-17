@@ -4,8 +4,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:name=".HolodOSApplication"
-        android:allowBackup="true"
+        android:name=".HolodOSApplication" android:icon="@drawable/holodos"
+        android:localeConfig="@xml/locales_config"
+        android:allowBackup="false" android:networkSecurityConfig="@xml/network"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.HolodOS">

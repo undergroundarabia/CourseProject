@@ -65,6 +65,19 @@ class BackupRecipeProviderTest {
         assertTrue("на десерт" in recipe.tags)
     }
 
+    @Test
+    fun skipAlreadyDownloadedCardsBeforeFetchingDetails() = runTest {
+        val provider = RussianRecipeArchiveProvider(
+            indexJson = { """[{"title":"Рис","path":"items/1.json"},{"title":"Рис с сыром","path":"items/2.json"}]""" },
+            fetch = { url ->
+                assertTrue(url.endsWith("/2.json"))
+                """{"title":"Рис с сыром"}"""
+            },
+        )
+        assertEquals("archive-ru-2", provider.search("рис", setOf("archive-ru-1")).single().id)
+        assertTrue(provider.search("рис", setOf("archive-ru-1","archive-ru-2")).isEmpty())
+    }
+
     private fun recipe(id: String) = OnlineRecipe(
         id = id,
         title = id,
@@ -81,11 +94,11 @@ class BackupRecipeProviderTest {
         private val result: List<OnlineRecipe> = emptyList(),
         private val searchError: Boolean = false,
     ) : OnlineRecipeProvider {
-        override suspend fun search(query: String): List<OnlineRecipe> {
+        override suspend fun search(query: String, known: Set<String>): List<OnlineRecipe> {
             if (searchError) error("primary is down")
             return result
         }
 
-        override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int) = result
+        override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int, known: Set<String>) = result
     }
 }

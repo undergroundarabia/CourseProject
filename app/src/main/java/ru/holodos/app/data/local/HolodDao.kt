@@ -8,18 +8,45 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+data class LocalStats(val users: Int,val families: Int,val recipes: Int)
+
 @Dao
 interface HolodDao {
+    @Query("UPDATE users SET name=:name WHERE id=:id AND name=:old")
+    suspend fun renameDemoUser(id: String, old: String, name: String)
+
+    @Query("UPDATE pantry_batches SET addedBy=:name WHERE householdId='demo-family' AND addedBy=:old")
+    suspend fun renameDemoAuthor(old: String, name: String)
+
+    @Query("""SELECT (SELECT count(*) FROM users) AS users,
+        (SELECT count(*) FROM households) AS families,
+        (SELECT count(*) FROM recipes) AS recipes""")
+    fun statistics(): Flow<LocalStats>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun ensureHousehold(item: HouseholdEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun ensureUsers(items: List<UserEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun ensureRecipes(items: List<RecipeEntity>)
+
+    @Query("""DELETE FROM recipes WHERE source = 'online'
+        AND id NOT IN (SELECT id FROM online_recipes)
+        AND id NOT IN (SELECT recipeId FROM favorites)""")
+    suspend fun pruneRecipeIds()
+
     @Query("SELECT * FROM catalog_products ORDER BY nameRu")
     fun observeCatalog(): Flow<List<CatalogProductEntity>>
 
     @Query("SELECT * FROM catalog_products ORDER BY nameRu")
     suspend fun getCatalog(): List<CatalogProductEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @androidx.room.Upsert
     suspend fun upsertCatalog(items: List<CatalogProductEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @androidx.room.Upsert
     suspend fun upsertProduct(item: CatalogProductEntity)
 
     @Query("SELECT COALESCE(MAX(id), 0) + 1 FROM catalog_products")
@@ -27,6 +54,9 @@ interface HolodDao {
 
     @Query("DELETE FROM catalog_products WHERE id = :productId")
     suspend fun deleteCatalogProduct(productId: Long)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM pantry_batches WHERE productId=:id) OR EXISTS(SELECT 1 FROM shopping_items WHERE productId=:id)")
+    suspend fun inUse(id: Long): Boolean
 
     @Query("SELECT COUNT(*) FROM catalog_products")
     suspend fun catalogCount(): Int
@@ -67,8 +97,23 @@ interface HolodDao {
     @Query("DELETE FROM shopping_items WHERE householdId = :householdId AND productId = :productId")
     suspend fun deleteShopping(productId: Long, householdId: String = "demo-family")
 
-    @Query("SELECT * FROM history ORDER BY createdAt DESC LIMIT 100")
-    fun observeHistory(): Flow<List<HistoryEntity>>
+    @Query("DELETE FROM pantry_batches WHERE householdId='demo-family'")
+    suspend fun clearDemoPantry()
+
+    @Query("DELETE FROM shopping_items WHERE householdId='demo-family'")
+    suspend fun clearDemoShopping()
+
+    @Query("""DELETE FROM history WHERE householdId='demo-family' AND action IN
+        ('DEMO','DEMO_STOCK_V2','ADD_PRODUCT','UPDATE_PRODUCT','DELETE_PRODUCT',
+         'MERGE_BATCHES','SHOPPING','COOK_RECIPE','COOK_ONLINE_RECIPE')""")
+    suspend fun clearDemoStockHistory()
+
+    @Query("""SELECT EXISTS(SELECT 1 FROM history WHERE householdId='demo-family' AND action='DEMO')
+        AND NOT EXISTS(SELECT 1 FROM history WHERE householdId='demo-family' AND action='DEMO_STOCK_V2')""")
+    suspend fun needsDemoStockUpgrade(): Boolean
+
+    @Query("SELECT * FROM history WHERE householdId = :householdId ORDER BY createdAt DESC LIMIT 100")
+    fun observeHistory(householdId: String = "demo-family"): Flow<List<HistoryEntity>>
 
     @Insert
     suspend fun insertHistory(item: HistoryEntity): Long
@@ -88,8 +133,10 @@ interface HolodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPreferences(item: UserPreferenceEntity)
 
-    @Query("SELECT * FROM family_members WHERE householdId = :householdId ORDER BY joinedAt")
-    fun observeFamilyMembers(householdId: String = "demo-family"): Flow<List<FamilyMemberEntity>>
+    @Query("""SELECT m.userId, u.name, u.appRole, m.familyRole, u.emoji, m.joinedAt
+        FROM family_members m JOIN users u ON u.id = m.userId
+        WHERE m.householdId = :householdId ORDER BY m.joinedAt""")
+    fun observeFamilyMembers(householdId: String = "demo-family"): Flow<List<MemberWithProfile>>
 
     @Query("SELECT COUNT(*) FROM family_members WHERE householdId = :householdId")
     suspend fun familyMemberCount(householdId: String = "demo-family"): Int
@@ -133,13 +180,13 @@ interface HolodDao {
         translatedAt: Long,
     )
 
-    @Query("DELETE FROM online_recipes WHERE cachedAt < :olderThan")
+    @Query("DELETE FROM online_recipes WHERE cachedAt < :olderThan AND id NOT IN (SELECT recipeId FROM favorites)")
     suspend fun deleteOldOnlineRecipes(olderThan: Long)
 
     @Query("DELETE FROM online_recipes WHERE language = :language")
     suspend fun deleteOnlineRecipesByLanguage(language: String)
 
-    @Query("DELETE FROM online_recipes WHERE id NOT IN (SELECT id FROM online_recipes ORDER BY cachedAt DESC LIMIT :limit)")
+    @Query("DELETE FROM online_recipes WHERE id NOT IN (SELECT recipeId FROM favorites) AND id NOT IN (SELECT id FROM online_recipes ORDER BY cachedAt DESC LIMIT :limit)")
     suspend fun trimOnlineRecipeCache(limit: Int)
 
     @Query("DELETE FROM online_recipes")

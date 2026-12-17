@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
             HolodOSTheme {
                 val app = application as HolodOSApplication
                 val viewModel: HolodViewModel = viewModel(factory = HolodViewModelFactory(app.repository))
-                HolodOSApp(viewModel, onTestNotification = ::requestDemoNotification)
+                ru.holodos.app.ui.AccountRoot(app, viewModel, ::requestDemoNotification)
             }
         }
     }
@@ -48,7 +48,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showDemoNotification() {
-        lifecycleScope.launch { ExpiryNotifications.showCurrent(this@MainActivity) }
+        lifecycleScope.launch {
+            if (!ExpiryNotifications.showCurrent(this@MainActivity))
+                android.widget.Toast.makeText(this@MainActivity, "Нет срочных продуктов или уведомления отключены", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 }
 

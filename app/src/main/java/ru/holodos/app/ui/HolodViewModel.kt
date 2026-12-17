@@ -1,6 +1,9 @@
 package ru.holodos.app.ui
 
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import ru.holodos.app.R
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDate
@@ -8,12 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ru.holodos.app.data.HolodRepository
 import ru.holodos.app.domain.CatalogProduct
@@ -49,8 +48,6 @@ data class HolodUiState(
     val onlineRecipes: List<OnlineRecipe> = emptyList(),
     val onlineRecipeMatches: List<OnlineRecipeMatch> = emptyList(),
     val onlineLoading: Boolean = false,
-    val onlineError: Boolean = false,
-    val onlineBasis: List<String> = emptyList(),
     val familyJoinLoading: Boolean = false,
     val familyJoinResult: FamilyJoinResult? = null,
     val loading: Boolean = true,
@@ -59,24 +56,24 @@ data class HolodUiState(
 private data class OnlineUiData(
     val recipes: List<OnlineRecipe>,
     val loading: Boolean,
-    val error: Boolean,
-    val basis: List<String> = emptyList(),
 )
 
-class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
+class HolodViewModel(val repository: HolodRepository) : ViewModel() {
+    private val notices = Channel<Int>(Channel.BUFFERED)
+    val messages = notices.receiveAsFlow()
+
+    private fun permitted(permission: Permission) = currentUser.value?.takeIf { AccessControl.can(it, permission) }
+
     private val currentUser = MutableStateFlow<DemoUser?>(null)
     private val favorites = MutableStateFlow<Set<String>>(emptySet())
     private val preferences = MutableStateFlow(UserPreferences())
     private val activeFamilyInvite = MutableStateFlow<ActiveFamilyInvite?>(null)
     private val onlineLoading = MutableStateFlow(false)
-    private val onlineError = MutableStateFlow(false)
-    private val onlineBasis = MutableStateFlow<List<String>>(emptyList())
     private val familyJoinLoading = MutableStateFlow(false)
     private val familyJoinResult = MutableStateFlow<FamilyJoinResult?>(null)
     private var favoritesJob: Job? = null
     private var preferencesJob: Job? = null
     private var onlineJob: Job? = null
-    private var autoRecommendationJob: Job? = null
 
     private val baseState = combine(
         currentUser,
@@ -96,14 +93,12 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
         )
     }
 
-    private val baseOnlineState = combine(
+    private val onlineState = combine(
         repository.onlineRecipes,
         onlineLoading,
-        onlineError,
-    ) { recipes, loading, error ->
-        OnlineUiData(recipes, loading, error)
+    ) { recipes, loading ->
+        OnlineUiData(recipes, loading)
     }
-    private val onlineState = combine(baseOnlineState, onlineBasis) { online, basis -> online.copy(basis = basis) }
 
     private data class FamilyUiData(
         val members: List<FamilyMember>,
@@ -140,8 +135,6 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
                 userPreferences,
             ),
             onlineLoading = family.online.loading,
-            onlineError = family.online.error,
-            onlineBasis = family.online.basis,
             familyJoinLoading = family.joinLoading,
             familyJoinResult = family.joinResult,
         )
@@ -149,10 +142,11 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
 
     init {
         viewModelScope.launch { repository.seedIfNeeded() }
-        refreshOnlineRecipes("паста")
     }
 
-    fun login(user: DemoUser) {
+    fun login(profile: DemoUser) {
+        val membership = state.value.familyMembers.firstOrNull { it.userId == profile.id }
+        val user = if (membership != null) profile.copy(familyRole = membership.familyRole) else profile
         currentUser.value = user
         familyJoinLoading.value = false
         familyJoinResult.value = null
@@ -164,32 +158,22 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
         preferencesJob = viewModelScope.launch {
             repository.observePreferences(user.id).collect { preferences.value = it }
         }
-        autoRecommendationJob?.cancel()
-        if (user.role == AppRole.GUEST) {
-            onlineBasis.value = emptyList()
-            refreshOnlineRecipes("паста")
-        } else if (user.familyRole != null) {
-            autoRecommendationJob = viewModelScope.launch {
-                repository.pantry
-                    .map { pantry -> pantry.joinToString("|") { "${it.product.id}:${it.totalQuantity}:${it.nearestExpiry}" } }
-                    .distinctUntilChanged()
-                    .collectLatest {
-                        delay(700)
-                        refreshOnlineRecommendations()
-                    }
-            }
-        }
+        resetOnlineSearch()
+    }
+
+    private fun resetOnlineSearch() {
+        onlineJob?.cancel()
+        onlineLoading.value = false
     }
 
     fun logout() {
         favoritesJob?.cancel()
         preferencesJob?.cancel()
-        autoRecommendationJob?.cancel()
+        resetOnlineSearch()
         currentUser.value = null
         favorites.value = emptySet()
         preferences.value = UserPreferences()
         activeFamilyInvite.value = null
-        onlineBasis.value = emptyList()
         familyJoinLoading.value = false
         familyJoinResult.value = null
     }
@@ -203,84 +187,98 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
             val result = repository.joinFamily(token, user.id, user.name, user.emoji)
             familyJoinLoading.value = false
             familyJoinResult.value = result
+            if (currentUser.value?.id != user.id) return@launch
             if (result == FamilyJoinResult.SUCCESS) login(user.copy(familyRole = FamilyRole.ADULT))
         }
     }
 
-    fun refreshOnlineRecipes(query: String) {
-        onlineJob?.cancel()
+    fun refreshOnlineRecipes(query: String) = loadMore { repository.refreshOnlineRecipes(query) }
+
+    fun refreshOnlineRecommendations() = loadMore { repository.refreshOnlineRecommendations() }
+
+    private fun loadMore(fetch: suspend () -> Int) {
+        if (onlineJob?.isActive == true) return
         onlineJob = viewModelScope.launch {
             onlineLoading.value = true
-            onlineError.value = false
-            runCatching { repository.refreshOnlineRecipes(query) }
-                .onFailure { onlineError.value = true }
-            onlineLoading.value = false
+            try {
+                notices.send(if (fetch() == 0) R.string.no_more_recipes else R.string.recipes_downloaded)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notices.send(R.string.online_offline_title)
+            } finally {
+                onlineLoading.value = false
+            }
         }
     }
 
-    private fun refreshOnlineRecommendations() {
-        onlineJob?.cancel()
-        onlineJob = viewModelScope.launch {
-            onlineLoading.value = true
-            onlineError.value = false
-            runCatching { repository.refreshOnlineRecommendations() }
-                .onSuccess { onlineBasis.value = it }
-                .onFailure { onlineError.value = true }
-            onlineLoading.value = false
+    fun resetDemoStock() {
+        val user = currentUser.value?.takeIf(repository::canResetDemo) ?: return
+        viewModelScope.launch {
+            try {
+                repository.resetDemoStock(user)
+                notices.send(R.string.demo_reset_done)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notices.send(R.string.demo_reset_failed)
+            }
         }
     }
 
     fun addProduct(productId: Long, quantity: Double, expiresOn: LocalDate) {
-        val actor = currentUser.value?.name ?: return
+        val actor = permitted(Permission.EDIT_PANTRY)?.name ?: return
         viewModelScope.launch { repository.addProduct(productId, quantity, expiresOn, actor) }
     }
 
     fun deleteBatch(batchId: String) {
-        val actor = currentUser.value?.name ?: return
+        val actor = permitted(Permission.EDIT_PANTRY)?.name ?: return
         viewModelScope.launch { repository.deleteBatch(batchId, actor) }
     }
 
     fun updateBatch(batchId: String, quantity: Double, expiresOn: LocalDate) {
-        val actor = currentUser.value?.name ?: return
+        val actor = permitted(Permission.EDIT_PANTRY)?.name ?: return
         viewModelScope.launch { repository.updateBatch(batchId, quantity, expiresOn, actor) }
     }
 
     fun mergeMatchingBatches(productId: Long) {
-        val actor = currentUser.value?.name ?: return
+        val actor = permitted(Permission.EDIT_PANTRY)?.name ?: return
         viewModelScope.launch { repository.mergeMatchingBatches(productId, actor) }
     }
 
     fun addMissing(match: RecipeMatch) {
-        val actor = currentUser.value?.name ?: return
-        viewModelScope.launch { repository.addMissingToShopping(match, actor) }
+        val actor = permitted(Permission.EDIT_SHOPPING)?.name ?: return
+        viewModelScope.launch { repository.addMissingToShopping(match, actor); notices.send(R.string.shopping_added) }
     }
 
     fun addOnlineMissing(match: OnlineRecipeMatch) {
-        val actor = currentUser.value?.name ?: return
-        viewModelScope.launch { repository.addOnlineMissingToShopping(match, actor) }
+        val actor = permitted(Permission.EDIT_SHOPPING)?.name ?: return
+        viewModelScope.launch { repository.addOnlineMissingToShopping(match, actor); notices.send(R.string.shopping_added) }
     }
 
     fun toggleShopping(productId: Long, checked: Boolean) {
+        if (permitted(Permission.EDIT_SHOPPING) == null) return
         viewModelScope.launch { repository.toggleShopping(productId, checked) }
     }
 
     fun removeShopping(productId: Long) {
+        if (permitted(Permission.EDIT_SHOPPING) == null) return
         viewModelScope.launch { repository.removeShopping(productId) }
     }
 
     fun purchaseShopping(productId: Long, expiresOn: LocalDate) {
-        val actor = currentUser.value?.name ?: return
+        val actor = permitted(Permission.EDIT_SHOPPING)?.name ?: return
         viewModelScope.launch { repository.purchaseShopping(productId, expiresOn, actor) }
     }
 
     fun consume(match: RecipeMatch, servings: Int, amounts: Map<Long, Double>) {
-        val actor = currentUser.value?.name ?: return
-        viewModelScope.launch { repository.consumeRecipe(match, servings, amounts, actor) }
+        val actor = permitted(Permission.COOK_RECIPE)?.name ?: return
+        viewModelScope.launch { if (!repository.consumeRecipe(match, servings, amounts, actor)) notices.send(R.string.stock_changed) }
     }
 
     fun consumeOnline(match: OnlineRecipeMatch, servings: Int, amounts: Map<Long, Double>) {
-        val actor = currentUser.value?.name ?: return
-        viewModelScope.launch { repository.consumeOnlineRecipe(match, servings, amounts, actor) }
+        val actor = permitted(Permission.COOK_RECIPE)?.name ?: return
+        viewModelScope.launch { if (!repository.consumeOnlineRecipe(match, servings, amounts, actor)) notices.send(R.string.stock_changed) }
     }
 
     fun toggleFavorite(recipeId: String) {
@@ -291,12 +289,12 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
 
     fun saveCatalogProduct(product: CatalogProduct) {
         if (currentUser.value?.role != AppRole.ADMIN) return
-        viewModelScope.launch { repository.upsertCatalogProduct(product) }
+        viewModelScope.launch { if (!repository.upsertCatalogProduct(product)) notices.send(R.string.protected_catalog) }
     }
 
     fun deleteCatalogProduct(product: CatalogProduct) {
         if (currentUser.value?.role != AppRole.ADMIN) return
-        viewModelScope.launch { repository.deleteCatalogProduct(product) }
+        viewModelScope.launch { if (!repository.deleteCatalogProduct(product)) notices.send(R.string.protected_catalog) }
     }
 
     fun savePreferences(value: UserPreferences) {
@@ -306,15 +304,29 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
         viewModelScope.launch { repository.savePreferences(user.id, value) }
     }
 
+    private fun serverAction(block: suspend (ru.holodos.app.data.cloud.FamilySync) -> Unit): Boolean {
+        val sync = repository.sync ?: return false
+        viewModelScope.launch {
+            try { block(sync) } catch (_: Exception) { notices.send(R.string.sync_error) }
+        }
+        return true
+    }
+
     fun generateFamilyInvite() {
         val user = currentUser.value ?: return
         if (!AccessControl.can(user, Permission.MANAGE_FAMILY)) return
-        viewModelScope.launch { activeFamilyInvite.value = repository.generateFamilyInvite(user.name) }
+        if (serverAction { sync ->
+            val code = sync.api.call("invite").getString("code")
+            activeFamilyInvite.value = ActiveFamilyInvite(code,System.currentTimeMillis()+86400000L)
+        }) return
+        viewModelScope.launch { val code = repository.generateFamilyInvite(user.name)
+            if (currentUser.value == user) activeFamilyInvite.value = code }
     }
 
     fun revokeFamilyInvite() {
         val user = currentUser.value ?: return
         if (!AccessControl.can(user, Permission.MANAGE_FAMILY)) return
+        if (serverAction { it.api.call("revoke"); activeFamilyInvite.value=null }) return
         viewModelScope.launch {
             repository.revokeFamilyInvite(user.name)
             activeFamilyInvite.value = null
@@ -324,6 +336,10 @@ class HolodViewModel(private val repository: HolodRepository) : ViewModel() {
     fun changeFamilyRole(member: FamilyMember, role: FamilyRole) {
         val user = currentUser.value ?: return
         if (!AccessControl.can(user, Permission.MANAGE_FAMILY)) return
+        if (serverAction {
+            it.api.call("role", org.json.JSONObject().put("id",member.userId).put("role",role.name))
+            it.sync()
+        }) return
         viewModelScope.launch { repository.changeFamilyRole(member, role, user.name) }
     }
 }

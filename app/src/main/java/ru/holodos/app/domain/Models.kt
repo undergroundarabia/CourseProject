@@ -66,11 +66,11 @@ data class OnlineIngredientAvailability(
     val missingAmount: Double?
         get() = requiredAmount?.let { (it - availableAmount).coerceAtLeast(0.0) }
     val isEnough: Boolean
-        get() = requiredAmount != null && availableAmount + 0.001 >= requiredAmount
+        get() = requiredAmount != null && requiredAmount.isFinite() && requiredAmount > 0 && availableAmount + 1e-8 >= requiredAmount
     val isExact: Boolean
         get() = product != null && requiredAmount != null
     val isOptional: Boolean
-        get() = source.measure.trim().equals("to taste", ignoreCase = true)
+        get() = source.measure.trim().lowercase() in setOf("to taste", "по вкусу")
 }
 
 data class OnlineRecipeMatch(
@@ -83,7 +83,9 @@ data class OnlineRecipeMatch(
     val uncertain: List<OnlineIngredientAvailability>
         get() = ingredients.filterNot { it.isExact || it.isOptional }
     val canCook: Boolean
-        get() = ingredients.isNotEmpty() && missing.isEmpty() && uncertain.isEmpty()
+        get() = ingredients.any { it.isExact } && ingredients.all {
+            it.product != null && if (it.isOptional) it.availableAmount > 0 else it.isEnough
+        }
 }
 
 data class CatalogProduct(
@@ -140,7 +142,7 @@ data class IngredientAvailability(
     val available: Double,
 ) {
     val missing: Double get() = (ingredient.amount - available).coerceAtLeast(0.0)
-    val isEnough: Boolean get() = missing < 0.001
+    val isEnough: Boolean get() = ingredient.amount.isFinite() && ingredient.amount > 0 && missing <= 1e-8
 }
 
 data class RecipeMatch(
@@ -148,7 +150,7 @@ data class RecipeMatch(
     val ingredients: List<IngredientAvailability>,
     val urgencyScore: Int,
 ) {
-    val canCook: Boolean get() = ingredients.all { it.isEnough }
+    val canCook: Boolean get() = ingredients.isNotEmpty() && ingredients.all { it.isEnough }
     val missing: List<IngredientAvailability> get() = ingredients.filterNot { it.isEnough }
 }
 
@@ -177,8 +179,8 @@ object DemoAccounts {
     val guest = DemoUser("guest", "Гость", AppRole.GUEST, emoji = "👀")
     val mother = DemoUser("mama", "Мама", AppRole.USER, FamilyRole.OWNER, "👩")
     val father = DemoUser("papa", "Папа", AppRole.USER, FamilyRole.ADULT, "👨")
-    val child = DemoUser("anya", "Аня", AppRole.USER, FamilyRole.CHILD, "👧")
-    val newcomer = DemoUser("sasha", "Саша", AppRole.USER, familyRole = null, emoji = "🧑")
+    val child = DemoUser("anya", "Оля", AppRole.USER, FamilyRole.CHILD, "👧")
+    val newcomer = DemoUser("sasha", "Коля", AppRole.USER, familyRole = null, emoji = "🧑")
     val admin = DemoUser("admin", "Администратор", AppRole.ADMIN, FamilyRole.OWNER, "🛠️")
     val all = listOf(guest, mother, father, child, newcomer, admin)
 }

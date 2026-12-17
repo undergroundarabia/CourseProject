@@ -19,11 +19,11 @@ class FallbackRecipeProvider(
     private val primary: OnlineRecipeProvider,
     private val backup: OnlineRecipeProvider,
 ) : OnlineRecipeProvider {
-    override suspend fun search(query: String): List<OnlineRecipe> =
-        primaryOrBackup { it.search(query) }
+    override suspend fun search(query: String, known: Set<String>): List<OnlineRecipe> =
+        primaryOrBackup { it.search(query, known) }
 
-    override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int): List<OnlineRecipe> =
-        primaryOrBackup { it.recommendByIngredients(ingredients, limit) }
+    override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int, known: Set<String>): List<OnlineRecipe> =
+        primaryOrBackup { it.recommendByIngredients(ingredients, limit, known) }
 
     private suspend fun primaryOrBackup(load: suspend (OnlineRecipeProvider) -> List<OnlineRecipe>): List<OnlineRecipe> {
         val primaryResult = runCatching { load(primary) }.getOrNull()
@@ -42,10 +42,11 @@ class RussianRecipeArchiveProvider(
 ) : OnlineRecipeProvider {
     private val index by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { parseIndex(indexJson()) }
 
-    override suspend fun search(query: String): List<OnlineRecipe> {
+    override suspend fun search(query: String, known: Set<String>): List<OnlineRecipe> {
         val normalized = normalize(query)
         val cards = withContext(Dispatchers.Default) {
             index.asSequence()
+                .filterNot { it.recipeId in known }
                 .map { it to it.searchScore(listOf(normalized)) }
                 .filter { (_, score) -> score > 0 }
                 .sortedWith(compareByDescending<Pair<ArchiveCard, Int>> { it.second }.thenBy { it.first.title })
@@ -56,11 +57,12 @@ class RussianRecipeArchiveProvider(
         return loadDetails(cards)
     }
 
-    override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int): List<OnlineRecipe> {
+    override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int, known: Set<String>): List<OnlineRecipe> {
         val queries = ingredients.map(::normalize).filter(String::isNotBlank).distinct()
         if (queries.isEmpty()) return emptyList()
         val cards = withContext(Dispatchers.Default) {
             index.asSequence()
+                .filterNot { it.recipeId in known }
                 .map { it to it.searchScore(queries) }
                 .filter { (_, score) -> score > 0 }
                 .sortedWith(
@@ -116,7 +118,6 @@ class RussianRecipeArchiveProvider(
                 }
             }
         }
-        val id = card.path.substringAfterLast('/').substringBeforeLast('.')
         val title = root.optString("title").trim().ifBlank { card.title }
         val category = root.optString("category").trim().ifBlank { card.category }
         val cuisine = root.optString("cuisine").trim().ifBlank { card.cuisine }
@@ -130,7 +131,7 @@ class RussianRecipeArchiveProvider(
         if (root.optBoolean("vegan")) tags += "вегетарианское"
 
         return OnlineRecipe(
-            id = "archive-ru-$id",
+            id = card.recipeId,
             title = title,
             imageUrl = root.optString("poster").trim(),
             category = category,
@@ -170,6 +171,8 @@ class RussianRecipeArchiveProvider(
         val cuisine: String,
         val ingredientNames: List<String>,
     ) {
+        val recipeId get() = "archive-ru-" + path.substringAfterLast('/').substringBeforeLast('.')
+
         fun searchScore(queries: List<String>): Int {
             val normalizedTitle = normalize(title)
             val normalizedIngredients = ingredientNames.map(::normalize)
@@ -185,7 +188,7 @@ class RussianRecipeArchiveProvider(
     }
 
     private companion object {
-        const val RESULT_LIMIT = 8
+        const val RESULT_LIMIT = 4
         const val MAX_PARALLEL_REQUESTS = 3
     }
 }

@@ -1,47 +1,223 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HolodOS</string>
-    <string name="loading">HolodOS is loading…</string><string name="tagline">The operating system for your fridge</string><string name="demo_login">Demo login</string><string name="demo_accounts_hint">These accounts demonstrate role-based access.</string><string name="switch_account">Switch account</string><string name="popular_recipes">Popular recipes</string><string name="guest_mode">Guest mode</string><string name="guest_title">You are browsing as a guest</string><string name="guest_body">Search the public online recipe feed. The family fridge and shopping list stay completely private.</string><string name="family_name">Morozov family</string>
-    <string name="tab_products">Products</string><string name="tab_cook">Cook</string><string name="tab_add">Add</string><string name="tab_buy">Buy more</string><string name="tab_shopping">Shopping</string><string name="title_fridge">My fridge</string><string name="title_can_cook">Ready to cook</string><string name="title_buy_more">Almost ready</string><string name="title_shopping">Shopping list</string><string name="title_add">Add product</string>
-    <string name="urgent_title">SAVE %1$s NOW!</string><string name="urgent_body_suffix"> Cook something before your fridge starts judging you.</string><string name="find_product">Find a product</string><string name="all">All</string><string name="empty_fridge_title">Suspiciously empty</string><string name="empty_fridge_body">Tap the green plus to add products.</string><string name="batches_count">%1$s %2$s • batches: %3$d</string><string name="delete">Delete</string>
-    <string name="edit">Edit</string><string name="batch_details">Best before %1$s • added by %2$s</string><string name="merge_matching_batches">Merge batches with the same date</string><string name="edit_batch_title">Edit “%1$s” batch</string><string name="batch_added_by">Added by %1$s</string><string name="batch_editor_hint">Change the actual amount or the exact expiration date</string><string name="quantity_with_unit">Amount in %1$s</string><string name="batch_validation_error">Enter a positive amount and a date in YYYY-MM-DD format</string><string name="delete_batch_title">Delete “%1$s” batch</string><string name="delete_batch_body">This removes %1$s %2$s expiring on %3$s</string>
-    <string name="recipes_ready_title">Recipes without a store run</string><string name="recipes_ready_body">Meals that rescue soon-to-expire products come first.</string><string name="recipes_missing_title">Buy a little, cook a lot</string><string name="recipes_missing_body">HolodOS has calculated exactly what is missing.</string><string name="search_recipes">Search recipes</string><string name="quick_filter">Up to 30 minutes</string><string name="urgent_only">🔥 Rescue soon</string><string name="meal_breakfast">Breakfast</string><string name="meal_dinner">Dinner</string><string name="meal_dessert">Dessert</string><string name="nothing_found_title">Nothing found</string><string name="nothing_found_body">Change the filters or add products.</string>
-    <string name="recipe_meta">⏱ %1$d min  •  👥 %2$d  •  %3$s</string><string name="easy">Easy</string><string name="medium">Medium</string><string name="saves_products">🔥 Rescues products!</string><string name="all_ingredients_home">All ingredients are at home ✓</string><string name="cook_this">I’ll cook this</string><string name="missing">Missing:</string><string name="missing_line">• %1$s — %2$s %3$s</string><string name="product_fallback">Product</string><string name="add_missing">Add missing items to shopping</string>
-    <string name="shopping_shared_title">One list for the whole family</string><string name="shopping_shared_body">Identical products are merged and summed automatically.</string><string name="shopping_empty_title">The list is empty</string><string name="shopping_empty_body">Add missing products from a recipe card.</string><string name="purchased">Bought</string>
-    <string name="what_bought">What did you buy?</string><string name="choose_product">Choose a product</string><string name="catalog_search">Search the catalog</string><string name="packages">Packages</string><string name="per_package">Per package, %1$s</string><string name="measurement_unit">Unit</string><string name="base_total">Stored as: %1$s %2$s</string><string name="best_before_hint">Best before: YYYY-MM-DD</string><string name="add">Add</string><string name="cancel">Cancel</string><string name="cook_confirm">Cook %1$s?</string><string name="servings">Servings</string><string name="actual_amount_hint">Check the actual amounts — you can change everything.</string><string name="ingredient_label">%1$s, %2$s</string><string name="cooked">I cooked it!</string><string name="not_yet">Not yet</string><string name="purchase_confirm">Bought %1$s?</string><string name="purchase_body">The product will move to the fridge. Just enter its expiration date.</string><string name="to_fridge">To the fridge</string>
-    <string name="family_history">Family history</string><string name="admin_panel">Admin panel</string><string name="admin_full_access">Full access</string><string name="admin_body">The administrator manages users, families, products, and recipes.</string><string name="users">Users</string><string name="demo_accounts_count">6 demo accounts</string><string name="product_catalog">Product catalog</string><string name="positions_count">%1$d items</string><string name="families">Families</string><string name="active_families_count">1 active family</string><string name="recipes">Recipes</string><string name="recipes_count">5 demo + online provider</string><string name="admin_server_note">The catalog editor will use the server API at the Supabase stage.</string><string name="family_secure_code">Morozov family • code is stored securely</string><string name="allergies_none">Allergies: none specified</string><string name="dislikes_soup">Dislikes: cabbage soup</string><string name="family_action_history">Family activity history</string><string name="close">Close</string><string name="back">Back</string>
-    <string name="role_guest">Guest • view only</string><string name="role_admin">Administrator • full access</string><string name="role_owner">Family fridge owner</string><string name="role_adult">Adult family member</string><string name="role_child">Child • restricted access</string><string name="role_user">User</string><string name="role_unjoined">Not in a family yet</string><string name="name_guest">Guest</string><string name="name_mother">Mom</string><string name="name_father">Dad</string><string name="name_child">Anya</string><string name="name_newcomer">Sasha</string><string name="name_admin">Administrator</string>
-    <string name="category_dairy">Dairy</string><string name="category_eggs">Eggs</string><string name="category_fruit">Fruit</string><string name="category_vegetables">Vegetables</string><string name="category_meat">Meat</string><string name="category_grains">Grains</string><string name="category_baking">Baking</string><string name="category_other">Other</string><string name="unit_gram">g</string><string name="unit_kilogram">kg</string><string name="unit_milliliter">ml</string><string name="unit_liter">l</string><string name="unit_piece">pcs</string><string name="unit_teaspoon">tsp</string><string name="unit_tablespoon">tbsp</string><string name="unit_glass">glass</string>
-    <string name="expired">Expired</string><string name="today">Today</string><string name="tomorrow">Tomorrow</string><plurals name="days_short"><item quantity="one">%d day</item><item quantity="other">%d days</item></plurals><string name="expired_full">This product has expired.</string><string name="expires_today">This product expires today.</string><string name="expires_tomorrow">This product expires tomorrow.</string><plurals name="days_left"><item quantity="one">%d day left.</item><item quantity="other">%d days left.</item></plurals>
-    <string name="catalog_add_product">Add catalog item</string><string name="catalog_edit">Edit</string><string name="catalog_delete">Delete</string><string name="catalog_editor_title">Product editor</string><string name="name_ru">Russian name</string><string name="name_en">English name</string><string name="base_unit">Base unit</string><string name="grams_per_piece">Grams per piece (optional)</string><string name="density">Density, g/ml (optional)</string><string name="save">Save</string><string name="delete_product_title">Delete “%1$s”?</string><string name="delete_product_body">The item will disappear from the catalog. Related batches and shopping items will also be deleted.</string><string name="confirm_delete">Yes, delete</string>
+    <string name="loading">Loading…</string>
+    <string name="demo_login">Demo profiles</string>
+    <string name="switch_account">Switch account</string>
+    <string name="popular_recipes">Popular recipes</string>
+    <string name="guest_mode">Guest mode</string>
+    <string name="family_name">Morozov family</string>
+    <string name="tab_products">Products</string>
+    <string name="tab_cook">Cook</string>
+    <string name="tab_add">Add</string>
+    <string name="tab_buy">Buy more</string>
+    <string name="tab_shopping">Shopping</string>
+    <string name="title_fridge">My fridge</string>
+    <string name="title_can_cook">Ready to cook</string>
+    <string name="title_buy_more">Missing ingredients</string>
+    <string name="title_shopping">Shopping list</string>
+    <string name="title_add">Add product</string>
+    <string name="find_product">Find a product</string>
+    <string name="all">All</string>
+    <string name="empty_fridge_title">No products</string>
+    <string name="empty_fridge_body">Tap + to add products</string>
+    <string name="batches_count">%1$s %2$s • batches: %3$d</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="batch_details">Best before %1$s • added by %2$s</string>
+    <string name="merge_matching_batches">Merge batches with the same date</string>
+    <string name="edit_batch_title">Edit “%1$s” batch</string>
+    <string name="batch_added_by">Added by %1$s</string>
+    <string name="quantity_with_unit">Amount in %1$s</string>
+    <string name="batch_validation_error">Enter a positive quantity and a date (YYYY-MM-DD)</string>
+    <string name="delete_batch_title">Delete “%1$s” batch</string>
+    <string name="delete_batch_body">This removes %1$s %2$s expiring on %3$s</string>
+    <string name="search_recipes">Search recipes</string>
+    <string name="quick_filter">Up to 30 minutes</string>
+    <string name="urgent_only">Rescue soon</string>
+    <string name="meal_breakfast">Breakfast</string>
+    <string name="meal_dinner">Dinner</string>
+    <string name="meal_dessert">Dessert</string>
+    <string name="nothing_found_title">No results</string>
+    <string name="nothing_found_body">Try another search or filter</string>
+    <string name="recipe_meta">⏱ %1$d min  •  👥 %2$d  •  %3$s</string>
+    <string name="easy">Easy</string>
+    <string name="medium">Medium</string>
+    <string name="saves_products">Rescues products!</string>
+    <string name="all_ingredients_home">All ingredients are at home ✓</string>
+    <string name="cook_this">Cook</string>
+    <string name="missing">Missing:</string>
+    <string name="missing_line">• %1$s — %2$s %3$s</string>
+    <string name="product_fallback">Product</string>
+    <string name="add_missing">Add to shopping list</string>
+    <string name="shopping_empty_title">The list is empty</string>
+    <string name="shopping_empty_body">Add items from recipes</string>
+    <string name="purchased">Bought</string>
+    <string name="what_bought">What did you buy?</string>
+    <string name="choose_product">Choose a product</string>
+    <string name="catalog_search">Search the catalog</string>
+    <string name="packages">Packages</string>
+    <string name="per_package">Per package, %1$s</string>
+    <string name="measurement_unit">Unit</string>
+    <string name="base_total">Total %1$s %2$s</string>
+    <string name="best_before_hint">Best before: YYYY-MM-DD</string>
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="cook_confirm">%1$s</string>
+    <string name="servings">Servings</string>
+    <string name="ingredient_label">%1$s, %2$s</string>
+    <string name="cooked">Use ingredients</string>
+    <string name="not_yet">Cancel</string>
+    <string name="purchase_confirm">Add %1$s to the fridge?</string>
+    <string name="to_fridge">To the fridge</string>
+    <string name="family_history">Family history</string>
+    <string name="admin_panel">Admin panel</string>
+    <string name="users">Users</string>
+    <string name="product_catalog">Product catalog</string>
+    <string name="positions_count">%1$d items</string>
+    <string name="families">Families</string>
+    <string name="recipes">Recipes</string>
+    <string name="family_action_history">Family activity history</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="role_guest">Recipes only</string>
+    <string name="role_admin">Catalog management</string>
+    <string name="role_owner">Family owner</string>
+    <string name="role_adult">Adult</string>
+    <string name="role_child">Child</string>
+    <string name="role_user">User</string>
+    <string name="role_unjoined">No family</string>
+    <string name="name_guest">Guest</string>
+    <string name="name_mother">Mom</string>
+    <string name="name_father">Dad</string>
+    <string name="name_child">Olya</string>
+    <string name="name_newcomer">Kolya</string>
+    <string name="name_admin">Administrator</string>
+    <string name="category_dairy">Dairy</string>
+    <string name="category_eggs">Eggs</string>
+    <string name="category_fruit">Fruit</string>
+    <string name="category_vegetables">Vegetables</string>
+    <string name="category_meat">Meat</string>
+    <string name="category_grains">Grains</string>
+    <string name="category_baking">Baking</string>
+    <string name="category_other">Other</string>
+    <string name="unit_gram">g</string>
+    <string name="unit_kilogram">kg</string>
+    <string name="unit_milliliter">ml</string>
+    <string name="unit_liter">l</string>
+    <string name="unit_piece">pcs</string>
+    <string name="unit_teaspoon">tsp</string>
+    <string name="unit_tablespoon">tbsp</string>
+    <string name="unit_glass">glass</string>
+    <string name="expired">Expired</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string><plurals name="days_short"><item quantity="one">%d day</item><item quantity="other">%d days</item></plurals>
+    <string name="expired_full">This product has expired.</string>
+    <string name="expires_today">This product expires today.</string>
+    <string name="expires_tomorrow">This product expires tomorrow.</string><plurals name="days_left"><item quantity="one">%d day left.</item><item quantity="other">%d days left.</item></plurals>
+    <string name="catalog_add_product">Add catalog item</string>
+    <string name="catalog_edit">Edit</string>
+    <string name="catalog_delete">Delete</string>
+    <string name="catalog_editor_title">Product editor</string>
+    <string name="name_ru">Russian name</string>
+    <string name="name_en">English name</string>
+    <string name="base_unit">Base unit</string>
+    <string name="grams_per_piece">Grams per piece (optional)</string>
+    <string name="density">Density, g/ml (optional)</string>
+    <string name="save">Save</string>
+    <string name="delete_product_title">Delete “%1$s”?</string>
+    <string name="delete_product_body">This removes the product from the catalog.</string>
+    <string name="confirm_delete">Yes, delete</string>
     <string name="category">Category</string>
-    <string name="recipe_meta_full">⏱ %1$d min  •  👥 %2$d  •  %3$s  •  %4$d kcal</string>
-    <string name="favorites_only">Favorites only</string><string name="light_only">Up to 350 kcal</string><string name="cuisine_russian">Russian</string><string name="cuisine_european">European</string><string name="cuisine_home">Home-style</string><string name="difficulty_all">Any difficulty</string>
-    <string name="food_preferences">Preferences and restrictions</string><string name="pref_vegetarian">Vegetarian</string><string name="pref_gluten_free">Gluten-free</string><string name="pref_no_dairy">No dairy</string><string name="pref_no_eggs">No eggs</string><string name="pref_no_meat">No meat</string><string name="preferences_hint">Unsuitable recipes disappear from both feeds immediately</string>
-    <string name="open_full_recipe">Open full recipe ↗</string><string name="recipe_source">Source  %1$s</string><string name="external_recipe_hint">The source may include extra seasoning and optional ingredients</string>
-    <string name="test_notification">🔔 Test notification</string>
-    <string name="notification_settings_hint">Every day around 9:00 HolodOS checks the fridge and warns about products with no more than three days left.</string>
-    <string name="notification_channel_name">Food rescue</string>
-    <string name="notification_channel_description">Reminders about products nearing their expiration date</string>
+    <string name="recipe_meta_full">%1$d min · serves %2$d · %3$s · %4$d kcal</string>
+    <string name="favorites_only">Favorites</string>
+    <string name="light_only">Up to 350 kcal</string>
+    <string name="cuisine_russian">Russian</string>
+    <string name="cuisine_european">European</string>
+    <string name="cuisine_home">Home-style</string>
+    <string name="difficulty_all">Any difficulty</string>
+    <string name="food_preferences">Preferences</string>
+    <string name="pref_vegetarian">Vegetarian</string>
+    <string name="pref_gluten_free">Gluten-free</string>
+    <string name="pref_no_dairy">No dairy</string>
+    <string name="pref_no_eggs">No eggs</string>
+    <string name="pref_no_meat">No meat</string>
+    <string name="open_full_recipe">View recipe ↗</string>
+    <string name="recipe_source">Recipe on %1$s ↗</string>
+    <string name="test_notification">Test notifications</string>
+    <string name="notification_channel_name">Expiry dates</string>
+    <string name="notification_channel_description">Expiry reminders</string>
     <string name="notification_title">🚨 HolodOS is calling you to the kitchen</string>
     <string name="notification_expired_body">%1$s has expired. Check it before the fridge becomes a crime scene.</string>
     <string name="notification_today_body">It is the last day for %1$s. Cook something delicious now!</string>
     <string name="notification_tomorrow_body">%1$s expires tomorrow. This is not a drill — rescue the food!</string>
     <plurals name="notification_soon_body"><item quantity="one">%1$s has %2$d day left. Time to choose a recipe.</item><item quantity="other">%1$s has %2$d days left. Time to choose a recipe.</item></plurals>
-    <string name="open_family">🏠 Family and invites</string><string name="family_screen_title">Family</string><string name="family_shared_body">%1$d members share one fridge and shopping list</string><string name="family_role_owner">Family owner</string><string name="family_role_adult">Adult</string><string name="family_role_child">Child</string><string name="family_invite_title">Invite a member</string><string name="family_invite_owner_only">Only the family owner can create invites and change roles</string><string name="family_invite_explanation">The code is single-use and valid for 24 hours while only its secure hash is stored in the database</string><string name="generate_invite">Create secure code</string><string name="one_time_invite">Single-use invitation code</string><string name="invite_expires">Valid until %1$s</string><string name="copy_invite">Copy code</string><string name="invite_copied">Code copied</string><string name="regenerate_invite">Create a new code</string><string name="revoke_invite">Revoke code</string>
-    <string name="online_search_hint">Dish name or ingredient</string><string name="search_online">Search localized recipes</string><string name="online_loading">Loading recipes…</string><string name="online_offline_title">The internet went grocery shopping</string><string name="online_offline_body">Showing recipes from the local cache. Search will work again when the network returns.</string><string name="online_empty_title">The online pot is empty</string><string name="online_empty_body">Try a shorter query such as pasta chicken or apple</string><string name="online_ideas_title">🌐 Localized online recipes</string><string name="online_ideas_body">HolodOS receives localized names and exact quantities then calculates what is at home and what to buy.</string><string name="online_ingredients">Ingredients from the source</string><string name="more_ingredients">and %1$d more</string><string name="online_cached_hint">Racion • cached locally for offline viewing</string><string name="online_backup_cached_hint">Russian archive • backup source • cached locally</string>
-    <string name="online_all_home">✓ everything recognized is already at home</string><string name="online_saves_expiring">🔥 uses products expiring soon</string><string name="online_calculated">🧮 HolodOS calculated the products</string><string name="online_unknown_product">\? %1$s — not in the catalog yet</string><string name="online_unknown_measure">\? %1$s — measure “%2$s” needs checking</string><string name="online_have_amount">✓ %1$s — %2$s of %3$s %4$s at home</string><string name="online_missing_amount">＋ %1$s — buy %2$s %3$s</string><string name="add_calculated_missing">Add calculated shortage to shopping</string>
-    <string name="online_to_taste">• %1$s — to taste</string><string name="measure_bunch">bunch</string><string name="online_auto_basis">🧠 auto-picked from your fridge: %1$s</string><string name="online_backup_badge">🛟 backup Russian source</string>
-    <string name="online_cook_confirm">Cook “%1$s”?</string><string name="online_available">Available at home: %1$s %2$s</string><string name="online_not_enough">Only %1$s %2$s is available</string>
-    <string name="join_family_title">Join a family fridge</string>
-    <string name="join_family_body">Ask the family owner to create a one-time code and paste it here</string>
+    <string name="open_family">Family and invites</string>
+    <string name="family_screen_title">Family</string>
+    <string name="family_role_owner">Family owner</string>
+    <string name="family_role_adult">Adult</string>
+    <string name="family_role_child">Child</string>
+    <string name="family_invite_title">Invite a member</string>
+    <string name="family_invite_owner_only">Only the family owner can invite members</string>
+    <string name="family_invite_explanation">Single-use code, valid for 24 hours</string>
+    <string name="generate_invite">Create code</string>
+    <string name="one_time_invite">Invite code</string>
+    <string name="invite_expires">Valid until %1$s</string>
+    <string name="copy_invite">Copy code</string>
+    <string name="invite_copied">Code copied</string>
+    <string name="regenerate_invite">Create a new code</string>
+    <string name="revoke_invite">Revoke code</string>
+    <string name="online_search_hint">Dish name or ingredient</string>
+    <string name="search_online">Load more</string>
+    <string name="online_loading">Searching…</string>
+    <string name="online_offline_title">Extra recipes are unavailable right now</string>
+    <string name="online_offline_body">Check your connection</string>
+    <string name="online_empty_title">No recipes found</string>
+    <string name="online_empty_body">Try another search</string>
+    <string name="online_ideas_title">Online recipes</string>
+    <string name="online_ingredients">Ingredients</string>
+    <string name="more_ingredients">and %1$d more</string>
+    <string name="online_all_home">All ingredients available</string>
+    <string name="online_saves_expiring">uses products expiring soon</string>
+    <string name="online_unknown_product">%1$s — not in catalog</string>
+    <string name="online_unknown_measure">%1$s — check quantity (%2$s)</string>
+    <string name="online_have_amount">%1$s — %2$s of %3$s %4$s available</string>
+    <string name="online_missing_amount">%1$s — need %2$s %3$s more</string>
+    <string name="add_calculated_missing">Add to shopping list</string>
+    <string name="online_to_taste">• %1$s — to taste</string>
+    <string name="measure_bunch">bunch</string>
+    <string name="online_cook_confirm">%1$s</string>
+    <string name="online_available">Available %1$s %2$s</string>
+    <string name="online_not_enough">Only %1$s %2$s is available</string>
+    <string name="join_family_title">Join a family</string>
     <string name="family_code_hint">Invitation code</string>
     <string name="family_code_invalid">The code was not found or has already been used</string>
-    <string name="family_code_expired">The code has expired create a new one</string>
-    <string name="family_code_security_hint">The code is valid for 24 hours and disappears after the first login</string>
-    <string name="family_joining">Connecting to the fridge…</string>
+    <string name="family_code_expired">Code expired</string>
+    <string name="family_code_security_hint">Valid for 24 hours</string>
+    <string name="family_joining">Joining…</string>
     <string name="join_family_action">Join family</string>
-    <string name="join_family_demo_title">Defense demo</string>
-    <string name="join_family_demo_body">Sign in as Mom create and copy a code in Family then switch to Sasha and paste the code</string>
+    <string name="stock_changed">Stock changed. Check the amount.</string>
+    <string name="protected_catalog">Product in use.</string>
+    <string name="shopping_added">Added to shopping list</string>
+    <string name="all_dates">All dates</string>
+    <string name="expiring_soon">Within 3 days</string>
+    <string name="as_recipe">Original</string>
+    <string name="recipe_details">Ingredients</string>
+    <string name="hide_details">Collapse</string>
+    <string name="account_entry">Sign in or register</string>
+    <string name="urgent_title">SAVE %1$s NOW!</string>
+    <string name="urgent_body_suffix"> Cook something before your fridge starts judging you.</string>
+    <string name="expired_joke">Expired. Check it before the fridge becomes a crime scene.</string>
+    <string name="demo_entry">Use a demo profile</string>
+    <string name="no_cook_matches">No matching recipes with your current stock</string>
+    <string name="meal_lunch">Lunch</string>
+    <string name="meal_snack">Snack</string>
+    <string name="no_more_recipes">No new recipes found</string>
+    <string name="recipes_downloaded">Recipes saved</string>
+    <string name="demo_reset_title">Reset the demo fridge?</string>
+    <string name="demo_reset_message">Restore 36 products with fresh expiry dates and clear the shopping list and stock history. Favorites and settings will be kept.</string>
+    <string name="demo_reset_confirm">Reset</string>
+    <string name="demo_reset_done">Demo fridge restored</string>
+    <string name="demo_reset_failed">Could not restore stock. Data unchanged.</string>
 </resources>
 

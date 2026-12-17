@@ -8,8 +8,9 @@ object RecipeMatcher {
         recipes: List<Recipe>,
         today: LocalDate = LocalDate.now(),
     ): List<RecipeMatch> {
-        val available = pantry.associate { it.product.id to it.totalQuantity }
-        val urgentIds = pantry
+        val usable = pantry.usableOn(today)
+        val available = usable.associate { it.product.id to it.totalQuantity }
+        val urgentIds = usable
             .filter { it.nearestExpiry <= today.plusDays(3) }
             .associate { item ->
                 val days = (item.nearestExpiry.toEpochDay() - today.toEpochDay()).toInt()

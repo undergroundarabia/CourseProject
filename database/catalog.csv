@@ -1,0 +1,81 @@
+﻿id;nameRu;nameEn;category;baseUnit;gramsPerPiece;densityGramsPerMilliliter
+1;Молоко 2,5%;Milk 2.5%;DAIRY;MILLILITER;;1.03
+2;Молоко 3,2%;Milk 3.2%;DAIRY;MILLILITER;;1.03
+3;Яйца куриные;Chicken eggs;EGGS;PIECE;55.0;
+4;Мука пшеничная;Wheat flour;BAKING;GRAM;;0.62
+5;Яблоки;Apples;FRUIT;GRAM;100.0;
+6;Масло сливочное;Butter;DAIRY;GRAM;;0.91
+7;Сахар;Sugar;BAKING;GRAM;;0.85
+8;Кефир;Kefir;DAIRY;MILLILITER;;1.03
+9;Куриное филе;Chicken breast;MEAT;GRAM;;
+10;Сыр твёрдый;Hard cheese;DAIRY;GRAM;;
+11;Помидоры;Tomatoes;VEGETABLES;GRAM;120.0;
+12;Картофель;Potatoes;VEGETABLES;GRAM;150.0;
+13;Лук репчатый;Onion;VEGETABLES;GRAM;90.0;
+14;Макароны;Pasta;GRAINS;GRAM;;
+15;Масло оливковое;Olive oil;OTHER;MILLILITER;;0.91
+16;Базилик;Basil;VEGETABLES;GRAM;;
+17;Оливки зелёные;Green olives;OTHER;GRAM;;
+18;Тунец;Tuna;MEAT;GRAM;;
+19;Соль;Salt;OTHER;GRAM;;
+20;Перец чёрный;Black pepper;OTHER;GRAM;;
+1001;Творог;Cottage cheese;DAIRY;GRAM;;
+1002;Сметана;Sour cream;DAIRY;GRAM;;1.0
+1003;Сливки;Cream;DAIRY;MILLILITER;;1.0
+1004;Йогурт;Yogurt;DAIRY;GRAM;;1.03
+1005;Моцарелла;Mozzarella;DAIRY;GRAM;;
+1006;Молоко сгущённое;Condensed milk;DAIRY;GRAM;;1.3
+1007;Бананы;Bananas;FRUIT;GRAM;120.0;
+1008;Лимон;Lemon;FRUIT;GRAM;100.0;
+1009;Апельсин;Orange;FRUIT;GRAM;180.0;
+1010;Груши;Pears;FRUIT;GRAM;150.0;
+1011;Ягоды;Berries;FRUIT;GRAM;;
+1012;Изюм;Raisins;FRUIT;GRAM;;
+1013;Морковь;Carrots;VEGETABLES;GRAM;90.0;
+1014;Капуста белокочанная;White cabbage;VEGETABLES;GRAM;;
+1015;Чеснок;Garlic;VEGETABLES;GRAM;5.0;
+1016;Кабачок;Zucchini;VEGETABLES;GRAM;250.0;
+1017;Огурцы;Cucumbers;VEGETABLES;GRAM;120.0;
+1018;Перец болгарский;Bell pepper;VEGETABLES;GRAM;160.0;
+1019;Свёкла;Beetroot;VEGETABLES;GRAM;180.0;
+1020;Шампиньоны;Mushrooms;VEGETABLES;GRAM;;
+1021;Спаржа;Asparagus;VEGETABLES;GRAM;;
+1022;Горошек зелёный;Green peas;VEGETABLES;GRAM;;
+1023;Кукуруза;Corn;VEGETABLES;GRAM;;
+1024;Шпинат;Spinach;VEGETABLES;GRAM;;
+1025;Укроп;Dill;VEGETABLES;GRAM;;
+1026;Петрушка;Parsley;VEGETABLES;GRAM;;
+1027;Сельдерей;Celery;VEGETABLES;GRAM;;
+1028;Тыква;Pumpkin;VEGETABLES;GRAM;;
+1029;Баклажан;Eggplant;VEGETABLES;GRAM;250.0;
+1030;Брокколи;Broccoli;VEGETABLES;GRAM;;
+1031;Цветная капуста;Cauliflower;VEGETABLES;GRAM;;
+1032;Говядина;Beef;MEAT;GRAM;;
+1033;Свинина;Pork;MEAT;GRAM;;
+1034;Фарш мясной;Minced meat;MEAT;GRAM;;
+1035;Бекон;Bacon;MEAT;GRAM;;
+1036;Колбаса;Sausage;MEAT;GRAM;;
+1037;Ветчина;Ham;MEAT;GRAM;;
+1038;Индейка;Turkey;MEAT;GRAM;;
+1039;Лосось;Salmon;MEAT;GRAM;;
+1040;Рыба белая;White fish;MEAT;GRAM;;
+1041;Креветки;Shrimp;MEAT;GRAM;;
+1042;Рис;Rice;GRAINS;GRAM;;
+1043;Гречка;Buckwheat;GRAINS;GRAM;;
+1044;Овсяные хлопья;Oats;GRAINS;GRAM;;
+1045;Крупа манная;Semolina;GRAINS;GRAM;;
+1046;Хлеб;Bread;GRAINS;GRAM;30.0;
+1047;Сухари панировочные;Breadcrumbs;GRAINS;GRAM;;
+1048;Крахмал;Starch;BAKING;GRAM;;
+1049;Разрыхлитель;Baking powder;BAKING;GRAM;;
+1050;Ванильный сахар;Vanilla sugar;BAKING;GRAM;;
+1051;Какао;Cocoa;BAKING;GRAM;;
+1052;Дрожжи;Yeast;BAKING;GRAM;;
+1053;Мёд;Honey;BAKING;GRAM;;1.42
+1054;Соевый соус;Soy sauce;OTHER;MILLILITER;;1.16
+1055;Уксус;Vinegar;OTHER;MILLILITER;;1.01
+1056;Масло подсолнечное;Sunflower oil;OTHER;MILLILITER;;0.92
+1057;Майонез;Mayonnaise;OTHER;GRAM;;0.94
+1058;Горчица;Mustard;OTHER;GRAM;;1.05
+1059;Орехи;Nuts;OTHER;GRAM;;
+1060;Шоколад;Chocolate;OTHER;GRAM;;

@@ -20,14 +20,14 @@ object RecipePreferencesFilter {
         matches: List<OnlineRecipeMatch>,
         preferences: UserPreferences,
     ): List<OnlineRecipeMatch> = matches.filter { match ->
+        val restricted = preferences.vegetarianOnly || preferences.glutenFreeOnly || preferences.excludedCategories.isNotEmpty()
+        if (restricted && (match.ingredients.isEmpty() || match.ingredients.any { it.product == null })) return@filter false
         val categories = match.ingredients.mapNotNull { it.product?.category }.toSet()
         val ingredientText = match.recipe.ingredients.joinToString(" ") {
             "${it.name} ${it.nameRu.orEmpty()}"
         }.lowercase()
-        val tags = match.recipe.tags.mapTo(mutableSetOf()) { it.lowercase() }
-        val vegetarian = "vegetarian" in tags || "вегетарианское" in tags || ProductCategory.MEAT !in categories
-        val glutenFree = tags.any { it == "gluten-free" || it == "без глютена" } ||
-            glutenMarkers.none(ingredientText::contains)
+        val vegetarian = ProductCategory.MEAT !in categories
+        val glutenFree = glutenMarkers.none(ingredientText::contains)
 
         (!preferences.vegetarianOnly || vegetarian) &&
             (!preferences.glutenFreeOnly || glutenFree) &&

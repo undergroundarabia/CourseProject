@@ -16,6 +16,7 @@ fun cloudSetting(name: String): String =
         .replace("\"", "\\\"")
 
 android {
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
     namespace = "ru.holodos.app"
     compileSdk = 36
 

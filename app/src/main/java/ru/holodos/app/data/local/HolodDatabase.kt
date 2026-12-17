@@ -5,6 +5,9 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
+        HouseholdEntity::class,
+        UserEntity::class,
+        RecipeEntity::class,
         CatalogProductEntity::class,
         PantryBatchEntity::class,
         ShoppingItemEntity::class,
@@ -15,7 +18,7 @@ import androidx.room.RoomDatabase
         FamilyInviteEntity::class,
         OnlineRecipeEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class HolodDatabase : RoomDatabase() {

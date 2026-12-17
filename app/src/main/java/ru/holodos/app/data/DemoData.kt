@@ -111,6 +111,47 @@ object DemoData {
         product(1060, "Шоколад", "Chocolate", ProductCategory.OTHER, BaseUnit.GRAM),
     )
 
+    data class DemoStock(val productId: Long, val quantity: Double, val days: Long, val author: String)
+
+    val initialStock = listOf(
+        DemoStock(1L, 1000.0, 1L, "Мама"), // Молоко 2,5%
+        DemoStock(3L, 12.0, 12L, "Папа"), // Яйца куриные
+        DemoStock(4L, 1000.0, 120L, "Мама"), // Мука пшеничная
+        DemoStock(5L, 700.0, 10L, "Оля"), // Яблоки
+        DemoStock(6L, 200.0, 25L, "Мама"), // Масло сливочное
+        DemoStock(7L, 700.0, 240L, "Мама"), // Сахар
+        DemoStock(8L, 500.0, 6L, "Папа"), // Кефир
+        DemoStock(9L, 900.0, 2L, "Папа"), // Куриное филе
+        DemoStock(10L, 300.0, 8L, "Папа"), // Сыр твёрдый
+        DemoStock(11L, 600.0, 5L, "Папа"), // Помидоры
+        DemoStock(12L, 1800.0, 28L, "Мама"), // Картофель
+        DemoStock(13L, 500.0, 24L, "Папа"), // Лук репчатый
+        DemoStock(14L, 500.0, 160L, "Мама"), // Макароны
+        DemoStock(15L, 250.0, 100L, "Мама"), // Масло оливковое
+        DemoStock(16L, 20.0, 4L, "Оля"), // Базилик
+        DemoStock(19L, 250.0, 360L, "Мама"), // Соль
+        DemoStock(1001L, 450.0, 5L, "Мама"), // Творог
+        DemoStock(1002L, 250.0, 6L, "Папа"), // Сметана
+        DemoStock(1003L, 250.0, 9L, "Мама"), // Сливки
+        DemoStock(1004L, 300.0, 7L, "Оля"), // Йогурт
+        DemoStock(1007L, 300.0, 4L, "Оля"), // Бананы
+        DemoStock(1008L, 150.0, 14L, "Мама"), // Лимон
+        DemoStock(1013L, 400.0, 14L, "Папа"), // Морковь
+        DemoStock(1014L, 600.0, 12L, "Мама"), // Капуста белокочанная
+        DemoStock(1015L, 60.0, 30L, "Мама"), // Чеснок
+        DemoStock(1017L, 400.0, 5L, "Оля"), // Огурцы
+        DemoStock(1018L, 350.0, 6L, "Папа"), // Перец болгарский
+        DemoStock(1020L, 300.0, 3L, "Мама"), // Шампиньоны
+        DemoStock(1025L, 40.0, 4L, "Папа"), // Укроп
+        DemoStock(1034L, 500.0, 6L, "Папа"), // Фарш мясной
+        DemoStock(1042L, 500.0, 180L, "Мама"), // Рис
+        DemoStock(1046L, 250.0, 4L, "Папа"), // Хлеб
+        DemoStock(1049L, 20.0, 180L, "Мама"), // Разрыхлитель
+        DemoStock(1056L, 500.0, 120L, "Мама"), // Масло подсолнечное
+        DemoStock(1060L, 200.0, 110L, "Оля"), // Шоколад
+        DemoStock(1039L, 400.0, 2L, "Папа"), // Лосось
+    )
+
     val recipes = listOf(
         Recipe(
             id = "pancakes", title = "Оладьи-спасатели", titleEn = "Rescue pancakes", emoji = "🥞",
@@ -183,6 +224,29 @@ object DemoData {
             sourceUrl = "https://eda.rambler.ru/recepty/osnovnye-blyuda/kartofel-tushenij-s-kuricej-i-smetanoj-42124",
         ),
     )
+
+    // Short, self-contained recipes available even without a connection.
+    private val originalRecipes = recipes + listOf(
+        Recipe("baked-apples", "Печёные яблоки", "Baked apples", "🍎", 25, 2, "Домашняя", "Десерт", "Легко", 98,
+            setOf("vegetarian", "gluten-free"),
+            listOf(RecipeIngredient(APPLE, 240.0, BaseUnit.GRAM), RecipeIngredient(SUGAR, 18.0, BaseUnit.GRAM)),
+            listOf("Разрежьте яблоки пополам и удалите сердцевину.", "Посыпьте сахаром. Запекайте при 180 °C около 20 минут.")),
+        Recipe("tomato-cheese", "Помидоры под сыром", "Cheese baked tomatoes", "🍅", 15, 2, "Домашняя", "Ужин", "Легко", 120,
+            setOf("vegetarian", "gluten-free"),
+            listOf(RecipeIngredient(TOMATO, 200.0, BaseUnit.GRAM), RecipeIngredient(CHEESE, 60.0, BaseUnit.GRAM)),
+            listOf("Нарежьте помидоры кружочками и выложите в форму.", "Посыпьте тёртым сыром. Запекайте при 190 °C 10 минут.")),
+        Recipe("milk-eggs", "Омлет на молоке", "Milk omelette", "🍳", 12, 1, "Домашняя", "Завтрак", "Легко", 175,
+            setOf("vegetarian", "gluten-free"),
+            listOf(RecipeIngredient(EGGS, 2.0, BaseUnit.PIECE), RecipeIngredient(MILK_25, 60.0, BaseUnit.MILLILITER)),
+            listOf("Взбейте яйца с молоком.", "Вылейте смесь на антипригарную сковороду. Готовьте под крышкой до полного схватывания.")),
+        Recipe("apple-flapjacks", "Яблочные оладьи", "Apple pancakes", "🥞", 20, 2, "Русская", "Завтрак", "Легко", 235,
+            setOf("vegetarian"),
+            listOf(RecipeIngredient(APPLE, 180.0, BaseUnit.GRAM), RecipeIngredient(EGGS, 1.0, BaseUnit.PIECE),
+                RecipeIngredient(FLOUR, 90.0, BaseUnit.GRAM)),
+            listOf("Натрите яблоко и смешайте с яйцом и мукой.", "Выкладывайте тесто ложкой на антипригарную сковороду. Готовьте с обеих сторон до румяной корочки."))
+    )
+
+    val allRecipes by lazy { originalRecipes + OfflineRecipes.read(products) }
 
     private fun product(
         id: Long,

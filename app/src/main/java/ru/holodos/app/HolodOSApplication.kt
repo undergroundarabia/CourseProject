@@ -9,6 +9,7 @@ import ru.holodos.app.data.FallbackRecipeProvider
 import ru.holodos.app.data.RacionRecipeProvider
 import ru.holodos.app.data.RussianRecipeArchiveProvider
 import ru.holodos.app.data.local.HolodDatabase
+import ru.holodos.app.data.local.MIGRATION_7_8
 import ru.holodos.app.data.cloud.SupabaseAuthClient
 import ru.holodos.app.data.cloud.SupabaseConfig
 import ru.holodos.app.data.cloud.SupabaseFamilyClient
@@ -21,18 +22,18 @@ class HolodOSApplication : Application() {
 
     val database: HolodDatabase by lazy {
         Room.databaseBuilder(this, HolodDatabase::class.java, "holodos.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
     }
 
-    val repository: HolodRepository by lazy {
+    fun provider(): ru.holodos.app.data.OnlineRecipeProvider {
         val backup = RussianRecipeArchiveProvider(indexJson = {
             assets.open("backup_recipe_index.json").bufferedReader().use { it.readText() }
         })
-        HolodRepository(
-            database,
-            FallbackRecipeProvider(RacionRecipeProvider(), backup),
-        )
+        return FallbackRecipeProvider(RacionRecipeProvider(), backup)
+    }
+    val repository: HolodRepository by lazy {
+        HolodRepository(database, provider())
     }
 
     override fun onCreate() {

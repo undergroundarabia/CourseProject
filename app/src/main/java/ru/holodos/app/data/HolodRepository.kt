@@ -2,6 +2,8 @@ package ru.holodos.app.data
 
 import androidx.room.withTransaction
 import java.time.LocalDate
+import ru.holodos.app.domain.usableOn
+import ru.holodos.app.domain.validConsumption
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -10,6 +12,9 @@ import ru.holodos.app.data.local.CatalogProductEntity
 import ru.holodos.app.data.local.FavoriteEntity
 import ru.holodos.app.data.local.FamilyInviteEntity
 import ru.holodos.app.data.local.FamilyMemberEntity
+import ru.holodos.app.data.local.HouseholdEntity
+import ru.holodos.app.data.local.UserEntity
+import ru.holodos.app.data.local.RecipeEntity
 import ru.holodos.app.data.local.HistoryEntity
 import ru.holodos.app.data.local.HolodDatabase
 import ru.holodos.app.data.local.PantryBatchEntity
@@ -21,6 +26,7 @@ import ru.holodos.app.domain.ActiveFamilyInvite
 import ru.holodos.app.domain.AppRole
 import ru.holodos.app.domain.CatalogProduct
 import ru.holodos.app.domain.DemoAccounts
+import ru.holodos.app.domain.DemoUser
 import ru.holodos.app.domain.FamilyInviteGenerator
 import ru.holodos.app.domain.FamilyJoinResult
 import ru.holodos.app.domain.FamilyMember
@@ -41,8 +47,9 @@ import ru.holodos.app.domain.ShoppingItem
 import ru.holodos.app.domain.UserPreferences
 
 class HolodRepository(
-    private val db: HolodDatabase,
+    internal val db: HolodDatabase,
     private val onlineProvider: OnlineRecipeProvider = RacionRecipeProvider(),
+    val sync: ru.holodos.app.data.cloud.FamilySync? = null,
 ) {
     private val dao = db.holodDao()
 
@@ -90,22 +97,26 @@ class HolodRepository(
     }
 
     suspend fun seedIfNeeded() = db.withTransaction {
+        dao.ensureHousehold(HouseholdEntity("demo-family", sync?.name ?: "Семья Морозовых"))
+        if (sync != null) {
+            if (dao.catalogCount()==0) dao.upsertCatalog(DemoData.products)
+            dao.ensureRecipes(DemoData.allRecipes.map { RecipeEntity(it.id, "local") })
+            return@withTransaction
+        }
+        dao.renameDemoUser("anya", "Аня", DemoAccounts.child.name)
+        dao.renameDemoUser("sasha", "Саша", DemoAccounts.newcomer.name)
+        dao.renameDemoUser("sasha", "Поля", DemoAccounts.newcomer.name)
+        dao.renameDemoAuthor("Аня", DemoAccounts.child.name)
+        dao.renameDemoAuthor("Саша", DemoAccounts.newcomer.name)
+        dao.renameDemoAuthor("Поля", DemoAccounts.newcomer.name)
+        dao.ensureUsers(DemoAccounts.all.map { UserEntity(it.id, it.name, it.role.name, it.emoji) })
+        dao.ensureRecipes(DemoData.allRecipes.map { RecipeEntity(it.id, "local") })
         dao.deleteOnlineRecipesByLanguage("legacy")
-        val catalogWasEmpty = dao.catalogCount() == 0
-        val existingProductIds = dao.getCatalog().mapTo(mutableSetOf()) { it.id }
-        dao.upsertCatalog(DemoData.products.filterNot { it.id in existingProductIds })
-        if (catalogWasEmpty) {
-            val today = LocalDate.now()
-            listOf(
-                PantryBatchEntity(UUID.randomUUID().toString(), DemoData.MILK_25, 700.0, today.plusDays(1).toEpochDay(), "Мама"),
-                PantryBatchEntity(UUID.randomUUID().toString(), DemoData.EGGS, 8.0, today.plusDays(8).toEpochDay(), "Папа"),
-                PantryBatchEntity(UUID.randomUUID().toString(), DemoData.FLOUR, 450.0, today.plusMonths(4).toEpochDay(), "Мама"),
-                PantryBatchEntity(UUID.randomUUID().toString(), DemoData.APPLE, 300.0, today.plusDays(4).toEpochDay(), "Аня"),
-                PantryBatchEntity(UUID.randomUUID().toString(), DemoData.SUGAR, 300.0, today.plusMonths(10).toEpochDay(), "Мама"),
-                PantryBatchEntity(UUID.randomUUID().toString(), DemoData.CHEESE, 120.0, today.plusDays(5).toEpochDay(), "Папа"),
-                PantryBatchEntity(UUID.randomUUID().toString(), DemoData.TOMATO, 240.0, today.plusDays(3).toEpochDay(), "Папа"),
-            ).forEach { dao.upsertBatch(it) }
-            dao.insertHistory(HistoryEntity(actor = "ХолодОС", action = "DEMO", details = "Демонстрационный холодильник готов"))
+        dao.pruneRecipeIds()
+        val fresh = dao.catalogCount() == 0
+        if (fresh) dao.upsertCatalog(DemoData.products)
+        if (fresh || dao.needsDemoStockUpgrade()) {
+            fillDemoStock()
         }
         if (dao.familyMemberCount() == 0) {
             val joinedAt = System.currentTimeMillis()
@@ -113,14 +124,42 @@ class HolodRepository(
                 listOf(DemoAccounts.mother, DemoAccounts.father, DemoAccounts.child).mapIndexed { index, user ->
                     FamilyMemberEntity(
                         userId = user.id,
-                        name = user.name,
-                        appRole = user.role.name,
                         familyRole = requireNotNull(user.familyRole).name,
-                        emoji = user.emoji,
                         joinedAt = joinedAt + index,
                     )
                 }
             )
+        }
+    }
+
+    private suspend fun fillDemoStock() {
+        val today = LocalDate.now()
+        val catalogIds = dao.getCatalog().map { it.id }.toSet()
+        val available = dao.getBatches().filter { it.expiresEpochDay >= today.toEpochDay() }
+            .groupBy { it.productId }.mapValues { (_, lots) -> lots.sumOf { it.quantity } }
+        for (item in DemoData.initialStock) {
+            val difference = item.quantity - (available[item.productId] ?: 0.0)
+            if (difference <= 0.0 || item.productId !in catalogIds) continue
+            dao.upsertBatch(PantryBatchEntity(
+                UUID.randomUUID().toString(), item.productId, difference,
+                today.plusDays(item.days).toEpochDay(), item.author,
+            ))
+        }
+        dao.insertHistory(HistoryEntity(actor = "ХолодОС", action = "DEMO_STOCK_V2",
+            details = "Демонстрационный холодильник заполнен"))
+    }
+
+    fun canResetDemo(user: DemoUser): Boolean =
+        sync == null && user.id == DemoAccounts.mother.id && user.familyRole == FamilyRole.OWNER
+
+    suspend fun resetDemoStock(user: DemoUser) {
+        check(canResetDemo(user))
+        db.withTransaction {
+            dao.clearDemoPantry()
+            dao.clearDemoShopping()
+            dao.clearDemoStockHistory()
+            fillDemoStock()
+            check(dao.getBatches().size == DemoData.initialStock.size)
         }
     }
 
@@ -156,13 +195,11 @@ class HolodRepository(
             if (invite.usesLeft <= 0 || !FamilyInviteGenerator.verify(token.trim(), invite.tokenHash)) {
                 return@withTransaction FamilyJoinResult.INVALID_CODE
             }
+            dao.ensureUsers(listOf(UserEntity(userId, name, AppRole.USER.name, emoji)))
             dao.upsertFamilyMember(
                 FamilyMemberEntity(
                     userId = userId,
-                    name = name,
-                    appRole = AppRole.USER.name,
                     familyRole = FamilyRole.ADULT.name,
-                    emoji = emoji,
                     joinedAt = now,
                 )
             )
@@ -207,36 +244,41 @@ class HolodRepository(
 
     suspend fun refreshOnlineRecipes(query: String): Int {
         val normalizedQuery = query.trim().ifBlank { "паста" }
-        val recipes = onlineProvider.search(normalizedQuery)
+        val recipes = onlineProvider.search(normalizedQuery, dao.getOnlineRecipes().map { it.id }.toSet())
         if (recipes.isNotEmpty()) {
             replaceOnlineRecipes(recipes)
         }
         return recipes.size
     }
 
-    suspend fun refreshOnlineRecommendations(): List<String> {
-        val selectedProducts = getPantrySnapshot()
+    suspend fun refreshOnlineRecommendations(): Int {
+        val selectedProducts = getPantrySnapshot().usableOn(LocalDate.now())
             .sortedWith(compareBy<PantryItem> { it.nearestExpiry }.thenByDescending { it.totalQuantity })
             .distinctBy { it.product.id }
             .take(MAX_RECOMMENDATION_INGREDIENTS)
             .map { it.product }
-        if (selectedProducts.isEmpty()) return emptyList()
-        val recipes = onlineProvider.recommendByIngredients(selectedProducts.map { it.name })
+        if (selectedProducts.isEmpty()) return 0
+        val recipes = onlineProvider.recommendByIngredients(
+            selectedProducts.map { it.name }, limit = 4, known = dao.getOnlineRecipes().map { it.id }.toSet(),
+        )
         if (recipes.isNotEmpty()) replaceOnlineRecipes(recipes)
-        return selectedProducts.map { it.name }
+        return recipes.size
     }
 
     private suspend fun replaceOnlineRecipes(recipes: List<OnlineRecipe>) = db.withTransaction {
         val cached = dao.getOnlineRecipes().associateBy { it.id }
+        dao.ensureRecipes(recipes.map { RecipeEntity(it.id, "online") })
         dao.upsertOnlineRecipes(recipes.map { it.toEntity(cached[it.id]) })
         dao.deleteOldOnlineRecipes(System.currentTimeMillis() - ONLINE_CACHE_MAX_AGE_MILLIS)
         dao.trimOnlineRecipeCache(ONLINE_CACHE_MAX_ITEMS)
+        dao.pruneRecipeIds()
     }
 
     fun close() = Unit
 
-    suspend fun addProduct(productId: Long, quantity: Double, expiresOn: LocalDate, actor: String) {
-        val product = dao.getCatalog().firstOrNull { it.id == productId } ?: return
+    suspend fun addProduct(productId: Long, quantity: Double, expiresOn: LocalDate, actor: String) = db.withTransaction {
+        if (!quantity.isFinite() || quantity <= 0) return@withTransaction
+        val product = dao.getCatalog().firstOrNull { it.id == productId } ?: return@withTransaction
         dao.upsertBatch(
             PantryBatchEntity(
                 id = UUID.randomUUID().toString(),
@@ -257,7 +299,7 @@ class HolodRepository(
     }
 
     suspend fun updateBatch(batchId: String, quantity: Double, expiresOn: LocalDate, actor: String) = db.withTransaction {
-        if (quantity <= 0.0) return@withTransaction
+        if (!quantity.isFinite() || quantity <= 0.0) return@withTransaction
         val old = dao.getBatch(batchId) ?: return@withTransaction
         val product = dao.getCatalog().firstOrNull { it.id == old.productId } ?: return@withTransaction
         dao.updateBatch(old.copy(quantity = quantity, expiresEpochDay = expiresOn.toEpochDay()))
@@ -349,79 +391,61 @@ class HolodRepository(
         dao.deleteShopping(productId)
     }
 
-    suspend fun consumeRecipe(match: RecipeMatch, servings: Int, actualAmounts: Map<Long, Double>, actor: String) {
-        val factor = servings.toDouble() / match.recipe.servings
-        db.withTransaction {
-            match.recipe.ingredients.forEach { ingredient ->
-                var remaining = actualAmounts[ingredient.productId] ?: ingredient.amount * factor
-                val batches = dao.getBatchesForProduct(ingredient.productId)
-                for (batch in batches) {
-                    if (remaining <= 0.001) break
-                    val used = minOf(remaining, batch.quantity)
-                    remaining -= used
-                    val left = batch.quantity - used
-                    if (left <= 0.001) dao.deleteBatch(batch) else dao.updateBatch(batch.copy(quantity = left))
-                }
-            }
-            dao.insertHistory(
-                HistoryEntity(
-                    actor = actor,
-                    action = "COOK_RECIPE",
-                    details = "Приготовлено: ${match.recipe.title} ($servings порц.)",
-                    undoable = false,
-                )
-            )
+    suspend fun consumeRecipe(match: RecipeMatch, servings: Int, actualAmounts: Map<Long, Double>, actor: String): Boolean {
+        val suggested = match.recipe.ingredients.groupBy { it.productId }.mapValues { (_, rows) ->
+            rows.sumOf { it.amount } * servings / match.recipe.servings
         }
+        return consume(match.recipe.title, servings, suggested, actualAmounts, actor, "COOK_RECIPE")
     }
 
-    suspend fun consumeOnlineRecipe(
-        match: OnlineRecipeMatch,
-        servings: Int,
-        actualAmounts: Map<Long, Double>,
-        actor: String,
-    ) = db.withTransaction {
-        val consumed = linkedMapOf<Long, Pair<CatalogProduct, Double>>()
-        val suggestedAmounts = OnlineRecipeMatcher.consumptionAmounts(match, servings)
-        match.ingredients
-            .filter { it.isExact && !it.isOptional }
-            .groupBy { requireNotNull(it.product).id }
-            .forEach { (productId, rows) ->
-                val product = requireNotNull(rows.first().product)
-                val suggested = requireNotNull(suggestedAmounts[productId])
-                var remaining = (actualAmounts[productId] ?: suggested).coerceAtLeast(0.0)
-                val requested = remaining
-                for (batch in dao.getBatchesForProduct(productId)) {
-                    if (remaining <= 0.001) break
-                    val used = minOf(remaining, batch.quantity)
-                    remaining -= used
-                    val left = batch.quantity - used
-                    if (left <= 0.001) dao.deleteBatch(batch) else dao.updateBatch(batch.copy(quantity = left))
-                }
-                val actuallyConsumed = requested - remaining
-                if (actuallyConsumed > 0.001) consumed[productId] = product to actuallyConsumed
-            }
+    suspend fun consumeOnlineRecipe(match: OnlineRecipeMatch, servings: Int, actualAmounts: Map<Long, Double>, actor: String) =
+        consume(match.recipe.title, servings, OnlineRecipeMatcher.consumptionAmounts(match, servings),
+            actualAmounts, actor, "COOK_ONLINE_RECIPE")
 
-        val details = consumed.values.joinToString { (product, amount) ->
-            "${product.name} ${formatAmount(amount)} ${unitLabel(product.baseUnit)}"
+    private suspend fun consume(
+        title: String, servings: Int, suggested: Map<Long, Double>, actual: Map<Long, Double>,
+        actor: String, action: String,
+    ): Boolean = db.withTransaction {
+        val today = LocalDate.now().toEpochDay()
+        val amounts = suggested.mapValues { (id, value) -> actual[id] ?: value }
+        val lots = amounts.keys.associateWith { id ->
+            dao.getBatchesForProduct(id).filter { it.expiresEpochDay >= today }
         }
-        dao.insertHistory(
-            HistoryEntity(
-                actor = actor,
-                action = "COOK_ONLINE_RECIPE",
-                details = buildString {
-                    append("Приготовлено: ${match.recipe.title} ($servings порц.)")
-                    if (details.isNotBlank()) append(" • $details")
-                },
-                undoable = false,
-            )
-        )
+        // Validate the entire meal before changing any batch, including after a stale dialog.
+        if (servings <= 0 || !validConsumption(amounts, lots.mapValues { it.value.sumOf { lot -> lot.quantity } })) {
+            return@withTransaction false
+        }
+        val products = dao.getCatalog().associateBy { it.id }
+        val details = amounts.filterValues { it > 0 }.map { (id, amount) ->
+            var remaining = amount
+            for (lot in lots.getValue(id)) {
+                if (remaining <= 0) break
+                val used = minOf(remaining, lot.quantity)
+                remaining -= used
+                val left = lot.quantity - used
+                if (left <= 1e-8) dao.deleteBatch(lot) else dao.updateBatch(lot.copy(quantity = left))
+            }
+            val product = products.getValue(id)
+            "${product.nameRu} ${formatAmount(amount)} ${unitLabel(product.baseUnit)}"
+        }
+        dao.insertHistory(HistoryEntity(actor = actor, action = action,
+            details = "Приготовлено: $title ($servings порц.) • ${details.joinToString()}"))
+        true
     }
 
     fun observeFavorites(userId: String): Flow<Set<String>> =
         dao.observeFavorites(userId).map { rows -> rows.map { it.recipeId }.toSet() }
 
-    suspend fun toggleFavorite(userId: String, recipeId: String, favorite: Boolean) {
-        if (favorite) dao.addFavorite(FavoriteEntity(userId, recipeId)) else dao.removeFavorite(userId, recipeId)
+    suspend fun toggleFavorite(userId: String, recipeId: String, favorite: Boolean) = db.withTransaction {
+        if (favorite) {
+            // The cache may have expired while the card was open.
+            val source = if (DemoData.allRecipes.any { it.id == recipeId }) "local" else "online"
+            dao.ensureRecipes(listOf(RecipeEntity(recipeId, source)))
+            dao.addFavorite(FavoriteEntity(userId, recipeId))
+        } else {
+            dao.removeFavorite(userId, recipeId)
+            dao.pruneRecipeIds()
+        }
     }
 
     fun observePreferences(userId: String): Flow<UserPreferences> =
@@ -451,7 +475,12 @@ class HolodRepository(
         )
     }
 
-    suspend fun upsertCatalogProduct(product: CatalogProduct) {
+    private suspend fun protectedProduct(id: Long) =
+        DemoData.allRecipes.any { recipe -> recipe.ingredients.any { it.productId == id } } || dao.inUse(id)
+
+    suspend fun upsertCatalogProduct(product: CatalogProduct): Boolean = db.withTransaction {
+        val old = dao.getCatalog().firstOrNull { it.id == product.id }
+        if (old != null && old.baseUnit != product.baseUnit.name && protectedProduct(product.id)) return@withTransaction false
         val id = if (product.id == 0L) dao.nextCatalogId() else product.id
         dao.upsertProduct(
             CatalogProductEntity(
@@ -471,9 +500,11 @@ class HolodRepository(
                 details = "Справочник: сохранён продукт «${product.name}»",
             )
         )
+        true
     }
 
-    suspend fun deleteCatalogProduct(product: CatalogProduct) = db.withTransaction {
+    suspend fun deleteCatalogProduct(product: CatalogProduct): Boolean = db.withTransaction {
+        if (protectedProduct(product.id)) return@withTransaction false
         dao.deleteCatalogProduct(product.id)
         dao.insertHistory(
             HistoryEntity(
@@ -482,9 +513,10 @@ class HolodRepository(
                 details = "Справочник: удалён продукт «${product.name}»",
             )
         )
+        true
     }
 
-    fun matches(pantry: List<PantryItem>, recipes: List<Recipe> = DemoData.recipes): List<RecipeMatch> {
+    fun matches(pantry: List<PantryItem>, recipes: List<Recipe> = DemoData.allRecipes): List<RecipeMatch> {
         return RecipeMatcher.match(pantry, recipes)
     }
 }
@@ -572,7 +604,8 @@ private fun OnlineRecipeEntity.toDomain(): OnlineRecipe {
     )
 }
 
-fun formatAmount(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else "%.1f".format(value)
+fun formatAmount(value: Double): String =
+    java.text.DecimalFormat("0.######").apply { isGroupingUsed = false }.format(value)
 
 fun unitLabel(unit: String): String = when (unit) {
     BaseUnit.GRAM.name -> "г"

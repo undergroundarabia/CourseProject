@@ -18,18 +18,28 @@ object OnlineRecipeMatcher {
         recipes: List<OnlineRecipe>,
         today: LocalDate = LocalDate.now(),
     ): List<OnlineRecipeMatch> {
-        val available = pantry.associate { it.product.id to it.totalQuantity }
-        val pantryIds = pantry.mapTo(mutableSetOf()) { it.product.id }
-        val urgent = pantry
+        val usable = pantry.usableOn(today)
+        val available = usable.associate { it.product.id to it.totalQuantity }
+        val urgent = usable
             .filter { it.nearestExpiry <= today.plusDays(3) }
             .associate { item ->
                 val days = (item.nearestExpiry.toEpochDay() - today.toEpochDay()).toInt()
                 item.product.id to (4 - days).coerceAtLeast(1)
             }
 
+        // Whole product names only. A substring such as "apple" in "pineapple" is not a match.
+        val index = catalog.flatMap { product ->
+            listOf(normalizeName(product.name), normalizeName(product.nameEn)).map { it to product }
+        }.groupBy({ it.first }, { it.second })
+        fun find(name: String): CatalogProduct? {
+            val term = normalizeName(name)
+            if (term.isBlank()) return null
+            val candidates = index[term] ?: equivalents[term]?.flatMap { index[it].orEmpty() }.orEmpty()
+            return candidates.maxByOrNull { available[it.id] ?: 0.0 }
+        }
         return recipes.map { recipe ->
-            val ingredients = recipe.ingredients.map { ingredient ->
-                val product = resolveProduct(ingredient.name, catalog, pantryIds, available)
+            val rows = recipe.ingredients.map { ingredient ->
+                val product = find(ingredient.name) ?: ingredient.nameRu?.let(::find)
                 val amount = product?.let { parseAmount(ingredient.measure, it) }
                 OnlineIngredientAvailability(
                     source = ingredient,
@@ -37,6 +47,15 @@ object OnlineRecipeMatcher {
                     requiredAmount = amount,
                     availableAmount = product?.let { available[it.id] } ?: 0.0,
                 )
+            }
+            // Several recipe steps can reference the same stock. Count that stock only once.
+            val totals = rows.filter { it.isExact }.groupBy { it.product!!.id }
+            val seen = mutableSetOf<Long>()
+            val ingredients = rows.mapNotNull { row ->
+                if (!row.isExact) return@mapNotNull row
+                val id = row.product!!.id
+                if (!seen.add(id)) return@mapNotNull null
+                row.copy(requiredAmount = totals.getValue(id).sumOf { it.requiredAmount!! })
             }
             OnlineRecipeMatch(
                 recipe = recipe,
@@ -51,6 +70,30 @@ object OnlineRecipeMatcher {
         )
     }
 
+    private val equivalents = buildMap<String, List<String>> {
+        fun group(vararg names: String) {
+            val normalized = names.map(::normalizeName)
+            normalized.forEach { put(it, normalized) }
+        }
+        group("Яйца куриные", "Яйцо куриное", "Яйцо", "Яйца", "Egg", "Eggs", "Chicken eggs")
+        group("Мука пшеничная", "Мука", "Flour", "Wheat flour")
+        group("Яблоки", "Яблоко", "Apple", "Apples")
+        group("Сыр твердый", "Твердый сыр", "Сыр", "Cheese", "Hard cheese")
+        group("Помидор", "Помидоры", "Томат", "Томаты", "Tomato", "Tomatoes", "Baby plum tomatoes")
+        group("Картофель", "Картошка", "Potato", "Potatoes")
+        group("Макароны", "Паста", "Farfalle", "Pasta", "Спагетти", "Spaghetti")
+        group("Оливковое масло", "Масло оливковое", "Olive oil")
+        group("Сливочное масло", "Масло сливочное", "Butter")
+        group("Репчатый лук", "Лук", "Лук репчатый", "Onion")
+        group("Куриное филе", "Филе куриное", "Куриная грудка", "Chicken breast")
+        group("Поваренная соль", "Соль", "Salt")
+        group("Сахар", "Сахарный песок", "Sugar")
+        group("Черный перец", "Перец черный", "Black pepper")
+        for (generic in listOf("milk","молоко")) {
+            put(generic,listOf("молоко 2 5","молоко 3 2","milk 2 5","milk 3 2","milk","молоко"))
+        }
+    }
+
     internal fun resolveProduct(
         ingredientName: String,
         catalog: List<CatalogProduct>,
@@ -58,6 +101,7 @@ object OnlineRecipeMatcher {
         available: Map<Long, Double> = emptyMap(),
     ): CatalogProduct? {
         val ingredient = normalizeName(ingredientName)
+        if (ingredient.isBlank()) return null
         val searchTerms = aliasTerms.entries
             .firstOrNull { (aliases, _) -> aliases.any { alias -> ingredient.contains(alias) } }
             ?.value
@@ -65,7 +109,7 @@ object OnlineRecipeMatcher {
 
         val matches = catalog.filter { product ->
             val names = listOf(normalizeName(product.name), normalizeName(product.nameEn))
-            searchTerms.any { term -> names.any { name -> name == term || name.contains(term) || term.contains(name) } }
+            searchTerms.any { term -> names.any { name -> name.isNotBlank() && (name == term || name.contains(term) || term.contains(name)) } }
         }
         return matches.maxWithOrNull(
             compareBy<CatalogProduct> { it.id in pantryIds }
@@ -79,11 +123,11 @@ object OnlineRecipeMatcher {
             .replace('½', '½').replace(',', '.')
             .trim()
         val quantityMatch = quantityRegex.find(normalized) ?: return null
-        val quantity = parseQuantity(quantityMatch.value) ?: return null
+        val quantity = parseQuantity(quantityMatch.value)?.takeIf { it.isFinite() && it > 0 } ?: return null
         val unitText = normalized.substring(quantityMatch.range.last + 1).trim()
         val unit = when {
             unitText.startsWith("kg") || unitText.startsWith("kilogram") || unitText.startsWith("кг") -> MeasurementUnit.KILOGRAM
-            unitText.startsWith("g") || unitText.startsWith("gram") || unitText.startsWith("г") -> MeasurementUnit.GRAM
+            unitText in setOf("g","g.","gram","grams","г","г.","гр","гр.","грамм","грамма","граммов") -> MeasurementUnit.GRAM
             unitText.startsWith("ml") || unitText.startsWith("millil") || unitText.startsWith("мл") -> MeasurementUnit.MILLILITER
             unitText == "l" || unitText.startsWith("litre") || unitText.startsWith("liter") || unitText == "л" -> MeasurementUnit.LITER
             unitText.startsWith("tbsp") || unitText.startsWith("tbs") ||

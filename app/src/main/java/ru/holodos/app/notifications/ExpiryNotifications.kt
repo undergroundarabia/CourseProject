@@ -62,8 +62,14 @@ object ExpiryNotifications {
 
     suspend fun showCurrent(context: Context): Boolean {
         val app = context.applicationContext as HolodOSApplication
-        app.repository.seedIfNeeded()
-        val alert = ExpiryAlertPlanner.choose(app.repository.getPantrySnapshot(), LocalDate.now()) ?: return false
+        val selected = app.getSharedPreferences("alerts",0).getString("db",null) ?: return false
+        val stock = if (selected == "demo") app.repository.getPantrySnapshot() else {
+            val database = androidx.room.Room.databaseBuilder(app,
+                ru.holodos.app.data.local.HolodDatabase::class.java, "$selected.db").build()
+            try { ru.holodos.app.data.HolodRepository(database).getPantrySnapshot() }
+            finally { database.close() }
+        }
+        val alert = ExpiryAlertPlanner.choose(stock, LocalDate.now()) ?: return false
         if (!canNotify(context)) return false
         notify(context, alert)
         return true

@@ -16,8 +16,8 @@ import ru.holodos.app.domain.OnlineIngredient
 import ru.holodos.app.domain.OnlineRecipe
 
 interface OnlineRecipeProvider {
-    suspend fun search(query: String): List<OnlineRecipe>
-    suspend fun recommendByIngredients(ingredients: List<String>, limit: Int = 12): List<OnlineRecipe>
+    suspend fun search(query: String, known: Set<String> = emptySet()): List<OnlineRecipe>
+    suspend fun recommendByIngredients(ingredients: List<String>, limit: Int = 12, known: Set<String> = emptySet()): List<OnlineRecipe>
 }
 
 internal fun stableRacionUrl(recipeId: String, language: String = "ru"): String =
@@ -29,13 +29,13 @@ internal fun currentRecipeLanguage(): String = supportedLanguage(Locale.getDefau
 class RacionRecipeProvider(
     private val languageProvider: () -> String = ::currentRecipeLanguage,
 ) : OnlineRecipeProvider {
-    override suspend fun search(query: String): List<OnlineRecipe> {
+    override suspend fun search(query: String, known: Set<String>): List<OnlineRecipe> {
         val language = languageProvider()
         val cards = parseCards(request("/api/recipes", queryParameters(language, query, SEARCH_PAGE_SIZE)))
-        return loadDetails(cards, language, SEARCH_PAGE_SIZE)
+        return loadDetails(cards.filterNot { "racion-$language-${it.id}" in known }, language, 4)
     }
 
-    override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int): List<OnlineRecipe> = coroutineScope {
+    override suspend fun recommendByIngredients(ingredients: List<String>, limit: Int, known: Set<String>): List<OnlineRecipe> = coroutineScope {
         val language = languageProvider()
         val queries = ingredients.map(String::trim).filter(String::isNotBlank).distinct().take(MAX_INGREDIENT_QUERIES)
         if (queries.isEmpty()) return@coroutineScope emptyList()
@@ -61,6 +61,7 @@ class RacionRecipeProvider(
         val winners = scores.values
             .sortedWith(compareByDescending<CandidateScore> { it.matches }.thenBy { it.firstSeen })
             .map { it.card }
+            .filterNot { "racion-$language-${it.id}" in known }
             .take(limit.coerceIn(1, MAX_RECOMMENDATIONS))
         loadDetails(winners, language, MAX_RECOMMENDATIONS)
     }

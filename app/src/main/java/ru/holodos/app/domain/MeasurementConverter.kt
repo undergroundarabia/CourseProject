@@ -38,7 +38,7 @@ object MeasurementConverter {
     }
 
     fun toBase(value: Double, unit: MeasurementUnit, product: CatalogProduct): Double? {
-        if (value < 0) return null
+        if (!value.isFinite() || value < 0) return null
         return when (product.baseUnit) {
             BaseUnit.GRAM -> toGrams(value, unit, product)
             BaseUnit.MILLILITER -> toMilliliters(value, unit, product)

@@ -18,7 +18,7 @@ object AccessControl {
     fun can(user: DemoUser, permission: Permission): Boolean {
         if (user.role == AppRole.ADMIN) return true
         if (permission == Permission.VIEW_PUBLIC_RECIPES) return true
-        if (user.role == AppRole.GUEST) return false
+        if (user.role == AppRole.GUEST || user.familyRole == null) return false
 
         return when (permission) {
             Permission.VIEW_PANTRY,
